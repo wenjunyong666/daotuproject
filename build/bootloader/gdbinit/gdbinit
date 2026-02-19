@@ -1,0 +1,2 @@
+source /home/wen/esp/esp32-board/bujin/build/bootloader/gdbinit/symbols
+source /home/wen/esp/esp32-board/bujin/build/bootloader/gdbinit/connect

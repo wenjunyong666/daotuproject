@@ -1,0 +1,9 @@
+[0/1] Re-running CMake...
+-- Building ESP-IDF components for target esp32
+NOTICE: Processing 2 dependencies:
+NOTICE: [1/2] espressif/qrcode (0.2.0)
+NOTICE: [2/2] idf (5.4.1)
+-- Configuring incomplete, errors occurred!
+See also "/home/wen/esp/esp32-board/bujin/build/CMakeFiles/CMakeOutput.log".
+FAILED: build.ninja 
+/usr/bin/cmake --regenerate-during-build -S/home/wen/esp/esp32-board/bujin -B/home/wen/esp/esp32-board/bujin/build

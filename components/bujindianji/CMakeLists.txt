@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS
+        "fysetc_e4_driver.c"
+        "bujindianji.c"
+        "pid.c"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        driver
+        esp_timer
+)

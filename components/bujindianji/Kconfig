@@ -1,0 +1,283 @@
+menu "Stepper Motor 3D Motion Control"
+
+    choice MOTOR_DRIVER_TYPE
+        prompt "Motor Driver Type"
+        default DRIVER_STEP_DIR
+        help
+            Select the type of motor driver interface:
+            - STEP/DIR: Use A4988/DRV8825/TMC2208 drivers (for NEMA17 or modified 28BYJ-48)
+            - 4-Phase GPIO: Direct 4-phase control (for standard 28BYJ-48 with ULN2003)
+
+        config DRIVER_STEP_DIR
+            bool "STEP/DIR Driver (A4988/DRV8825/TMC2208)"
+            help
+                Use STEP/DIR interface with stepper driver chips.
+                Suitable for:
+                - NEMA17/NEMA23 (2-phase 4-wire bipolar motors)
+                - Modified 28BYJ-48 (converted to 2-phase 4-wire)
+                Requires 3 GPIO pins per motor: STEP, DIR, ENABLE
+
+        config DRIVER_4PHASE_GPIO
+            bool "4-Phase GPIO Direct Control (ULN2003)"
+            help
+                Direct 4-phase control for unipolar stepper motors.
+                Suitable for:
+                - Standard 28BYJ-48 (4-phase 5-wire unipolar motor)
+                Requires 4 GPIO pins per motor: IN1, IN2, IN3, IN4
+                Note: Requires ULN2003 or similar driver board
+
+    endchoice
+
+    config MOTOR_MAX_SPEED
+        int "Maximum motor speed (RPM)"
+        default 10 if DRIVER_STEP_DIR
+        default 15 if DRIVER_4PHASE_GPIO
+        range 1 30
+        help
+            Maximum rotational speed for stepper motors in RPM.
+            STEP/DIR mode: 10 RPM recommended for modified 28BYJ-48
+            4-Phase mode: 15 RPM recommended for standard 28BYJ-48
+
+    config MOTOR_DEFAULT_SPEED
+        int "Default motor speed (RPM)"
+        default 6 if DRIVER_STEP_DIR
+        default 10 if DRIVER_4PHASE_GPIO
+        range 1 30
+        help
+            Default speed for motor operation.
+
+    config MOTOR_ACCELERATION
+        int "Motor acceleration (steps/s²)"
+        default 150 if DRIVER_STEP_DIR
+        default 200 if DRIVER_4PHASE_GPIO
+        range 50 1000
+        help
+            Acceleration value for speed ramping.
+
+    config MOTION_3D_QUEUE_SIZE
+        int "Motion command queue size"
+        default 10
+        range 5 50
+        help
+            Size of the motion command queue. Larger values allow
+            more commands to be buffered but use more memory.
+
+    config MOTION_3D_TASK_STACK_SIZE
+        int "Motion task stack size (bytes)"
+        default 8192
+        range 4096 16384
+        help
+            Stack size for the 3D motion control task.
+
+    config MOTION_3D_TASK_PRIORITY
+        int "Motion task priority"
+        default 6
+        range 1 25
+        help
+            FreeRTOS task priority for motion control.
+            Higher values = higher priority.
+
+    config ENABLE_MOTION_DEBUG
+        bool "Enable motion debug logging"
+        default n
+        help
+            Enable detailed debug logging for motion control.
+            This may reduce performance but helps with debugging.
+
+    menu "Machine Parameters"
+
+        config STEPS_PER_MM_X
+            int "Steps per mm for X axis"
+            default 80
+            help
+                Number of steps per millimeter for X axis.
+                For 28BYJ-48 with 2048 steps/rev, this depends on
+                your mechanical setup (belt, pulley, etc).
+
+        config STEPS_PER_MM_Y
+            int "Steps per mm for Y axis"
+            default 80
+            help
+                Number of steps per millimeter for Y axis.
+
+        config STEPS_PER_MM_Z
+            int "Steps per mm for Z axis"
+            default 400
+            help
+                Number of steps per millimeter for Z axis.
+                Usually higher for lead screws.
+
+        config MAX_FEEDRATE_X
+            int "Max feedrate X (mm/min)"
+            default 1000 if DRIVER_STEP_DIR
+            default 3000 if DRIVER_4PHASE_GPIO
+            help
+                Maximum feedrate for X axis in mm/min.
+
+        config MAX_FEEDRATE_Y
+            int "Max feedrate Y (mm/min)"
+            default 1000 if DRIVER_STEP_DIR
+            default 3000 if DRIVER_4PHASE_GPIO
+            help
+                Maximum feedrate for Y axis in mm/min.
+
+        config MAX_FEEDRATE_Z
+            int "Max feedrate Z (mm/min)"
+            default 500 if DRIVER_STEP_DIR
+            default 1000 if DRIVER_4PHASE_GPIO
+            help
+                Maximum feedrate for Z axis in mm/min.
+
+    endmenu
+
+    menu "GPIO Pin Configuration"
+
+        if DRIVER_STEP_DIR
+
+            menu "X Axis (STEP/DIR)"
+                config MOTOR_X_STEP_PIN
+                    int "Motor X STEP pin"
+                    default 12
+                    help
+                        GPIO pin for X motor STEP signal.
+
+                config MOTOR_X_DIR_PIN
+                    int "Motor X DIR pin"
+                    default 13
+                    help
+                        GPIO pin for X motor DIR signal.
+
+                config MOTOR_X_ENABLE_PIN
+                    int "Motor X ENABLE pin"
+                    default 14
+                    help
+                        GPIO pin for X motor ENABLE signal.
+            endmenu
+
+            menu "Y Axis (STEP/DIR)"
+                config MOTOR_Y_STEP_PIN
+                    int "Motor Y STEP pin"
+                    default 18
+                    help
+                        GPIO pin for Y motor STEP signal.
+
+                config MOTOR_Y_DIR_PIN
+                    int "Motor Y DIR pin"
+                    default 19
+                    help
+                        GPIO pin for Y motor DIR signal.
+
+                config MOTOR_Y_ENABLE_PIN
+                    int "Motor Y ENABLE pin"
+                    default 21
+                    help
+                        GPIO pin for Y motor ENABLE signal.
+            endmenu
+
+            menu "Z Axis (STEP/DIR)"
+                config MOTOR_Z_STEP_PIN
+                    int "Motor Z STEP pin"
+                    default 26
+                    help
+                        GPIO pin for Z motor STEP signal.
+
+                config MOTOR_Z_DIR_PIN
+                    int "Motor Z DIR pin"
+                    default 27
+                    help
+                        GPIO pin for Z motor DIR signal.
+
+                config MOTOR_Z_ENABLE_PIN
+                    int "Motor Z ENABLE pin"
+                    default 32
+                    help
+                        GPIO pin for Z motor ENABLE signal.
+            endmenu
+
+        endif # DRIVER_STEP_DIR
+
+        if DRIVER_4PHASE_GPIO
+
+            menu "X Axis (4-Phase)"
+                config MOTOR_X_IN1_PIN
+                    int "Motor X IN1 pin (Phase A)"
+                    default 12
+                    help
+                        GPIO pin for X motor phase A (IN1).
+
+                config MOTOR_X_IN2_PIN
+                    int "Motor X IN2 pin (Phase B)"
+                    default 13
+                    help
+                        GPIO pin for X motor phase B (IN2).
+
+                config MOTOR_X_IN3_PIN
+                    int "Motor X IN3 pin (Phase C)"
+                    default 14
+                    help
+                        GPIO pin for X motor phase C (IN3).
+
+                config MOTOR_X_IN4_PIN
+                    int "Motor X IN4 pin (Phase D)"
+                    default 15
+                    help
+                        GPIO pin for X motor phase D (IN4).
+            endmenu
+
+            menu "Y Axis (4-Phase)"
+                config MOTOR_Y_IN1_PIN
+                    int "Motor Y IN1 pin (Phase A)"
+                    default 18
+                    help
+                        GPIO pin for Y motor phase A (IN1).
+
+                config MOTOR_Y_IN2_PIN
+                    int "Motor Y IN2 pin (Phase B)"
+                    default 19
+                    help
+                        GPIO pin for Y motor phase B (IN2).
+
+                config MOTOR_Y_IN3_PIN
+                    int "Motor Y IN3 pin (Phase C)"
+                    default 21
+                    help
+                        GPIO pin for Y motor phase C (IN3).
+
+                config MOTOR_Y_IN4_PIN
+                    int "Motor Y IN4 pin (Phase D)"
+                    default 22
+                    help
+                        GPIO pin for Y motor phase D (IN4).
+            endmenu
+
+            menu "Z Axis (4-Phase)"
+                config MOTOR_Z_IN1_PIN
+                    int "Motor Z IN1 pin (Phase A)"
+                    default 26
+                    help
+                        GPIO pin for Z motor phase A (IN1).
+
+                config MOTOR_Z_IN2_PIN
+                    int "Motor Z IN2 pin (Phase B)"
+                    default 27
+                    help
+                        GPIO pin for Z motor phase B (IN2).
+
+                config MOTOR_Z_IN3_PIN
+                    int "Motor Z IN3 pin (Phase C)"
+                    default 32
+                    help
+                        GPIO pin for Z motor phase C (IN3).
+
+                config MOTOR_Z_IN4_PIN
+                    int "Motor Z IN4 pin (Phase D)"
+                    default 33
+                    help
+                        GPIO pin for Z motor phase D (IN4).
+            endmenu
+
+        endif # DRIVER_4PHASE_GPIO
+
+    endmenu
+
+endmenu
